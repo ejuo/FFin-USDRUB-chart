@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T17:58:55.428Z",
+  "generatedAt": "2026-12-06T00:03:42.737Z",
   "freedom": [
     {
       "date": "2026-07-11",
@@ -12939,48 +12939,22 @@
       "source": "official-api",
       "resolution": "intraday",
       "changed": false
+    },
+    {
+      "timestamp": "2026-12-06T00:03:36.249Z",
+      "observedAt": "2026-12-06T00:03:36.249Z",
+      "sourceUpdatedAt": null,
+      "date": "2026-12-06",
+      "buy": 80.42,
+      "sell": 86.76,
+      "method": "direct",
+      "provider": "bankffin.kz",
+      "source": "official-api",
+      "resolution": "intraday",
+      "changed": false
     }
   ],
   "market": [
-    {
-      "timestamp": "2026-05-29T18:00:00.000Z",
-      "begin": "2026-05-29 21:00:00",
-      "endTimestamp": "2026-05-29T18:59:59.000Z",
-      "open": 71.15,
-      "close": 71.15,
-      "high": 71.17,
-      "low": 71.14,
-      "value": 0,
-      "volume": 802,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-05-29T19:00:00.000Z",
-      "begin": "2026-05-29 22:00:00",
-      "endTimestamp": "2026-05-29T19:59:59.000Z",
-      "open": 71.16,
-      "close": 71.14,
-      "high": 71.16,
-      "low": 71.13,
-      "value": 0,
-      "volume": 1140,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-05-29T20:00:00.000Z",
-      "begin": "2026-05-29 23:00:00",
-      "endTimestamp": "2026-05-29T20:59:42.000Z",
-      "open": 71.15,
-      "close": 71.17,
-      "high": 71.17,
-      "low": 71.12,
-      "value": 0,
-      "volume": 3202,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
     {
       "timestamp": "2026-06-01T05:00:00.000Z",
       "begin": "2026-06-01 08:00:00",
