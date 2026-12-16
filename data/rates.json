@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T12:24:06.434Z",
+  "generatedAt": "2026-12-16T21:43:59.731Z",
   "freedom": [
     {
       "date": "2026-07-11",
@@ -13199,113 +13199,22 @@
       "source": "official-api",
       "resolution": "intraday",
       "changed": false
+    },
+    {
+      "timestamp": "2026-12-16T21:43:53.086Z",
+      "observedAt": "2026-12-16T21:43:53.086Z",
+      "sourceUpdatedAt": null,
+      "date": "2026-12-17",
+      "buy": 80.64,
+      "sell": 86.89,
+      "method": "direct",
+      "provider": "bankffin.kz",
+      "source": "official-api",
+      "resolution": "intraday",
+      "changed": false
     }
   ],
   "market": [
-    {
-      "timestamp": "2026-06-09T13:00:00.000Z",
-      "begin": "2026-06-09 16:00:00",
-      "endTimestamp": "2026-06-09T13:59:59.000Z",
-      "open": 72.06,
-      "close": 72.03,
-      "high": 72.23,
-      "low": 71.89,
-      "value": 0,
-      "volume": 21635,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-09T14:00:00.000Z",
-      "begin": "2026-06-09 17:00:00",
-      "endTimestamp": "2026-06-09T14:59:59.000Z",
-      "open": 72.03,
-      "close": 71.94,
-      "high": 72.04,
-      "low": 71.7,
-      "value": 0,
-      "volume": 40623,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-09T15:00:00.000Z",
-      "begin": "2026-06-09 18:00:00",
-      "endTimestamp": "2026-06-09T15:59:59.000Z",
-      "open": 71.94,
-      "close": 71.83,
-      "high": 71.94,
-      "low": 71.73,
-      "value": 0,
-      "volume": 16066,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-09T16:00:00.000Z",
-      "begin": "2026-06-09 19:00:00",
-      "endTimestamp": "2026-06-09T16:59:59.000Z",
-      "open": 71.84,
-      "close": 71.8,
-      "high": 71.95,
-      "low": 71.78,
-      "value": 0,
-      "volume": 4173,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-09T17:00:00.000Z",
-      "begin": "2026-06-09 20:00:00",
-      "endTimestamp": "2026-06-09T17:59:59.000Z",
-      "open": 71.8,
-      "close": 71.74,
-      "high": 71.87,
-      "low": 71.71,
-      "value": 0,
-      "volume": 3573,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-09T18:00:00.000Z",
-      "begin": "2026-06-09 21:00:00",
-      "endTimestamp": "2026-06-09T18:59:59.000Z",
-      "open": 71.74,
-      "close": 71.68,
-      "high": 71.75,
-      "low": 71.61,
-      "value": 0,
-      "volume": 4709,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-09T19:00:00.000Z",
-      "begin": "2026-06-09 22:00:00",
-      "endTimestamp": "2026-06-09T19:59:59.000Z",
-      "open": 71.67,
-      "close": 71.72,
-      "high": 71.77,
-      "low": 71.65,
-      "value": 0,
-      "volume": 2344,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-09T20:00:00.000Z",
-      "begin": "2026-06-09 23:00:00",
-      "endTimestamp": "2026-06-09T20:59:42.000Z",
-      "open": 71.72,
-      "close": 71.66,
-      "high": 71.75,
-      "low": 71.65,
-      "value": 0,
-      "volume": 3131,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
     {
       "timestamp": "2026-06-10T05:00:00.000Z",
       "begin": "2026-06-10 08:00:00",
