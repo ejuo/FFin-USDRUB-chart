@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T21:43:59.731Z",
+  "generatedAt": "2026-12-17T02:24:17.495Z",
   "freedom": [
     {
       "date": "2026-07-11",
@@ -13203,6 +13203,19 @@
     {
       "timestamp": "2026-12-16T21:43:53.086Z",
       "observedAt": "2026-12-16T21:43:53.086Z",
+      "sourceUpdatedAt": null,
+      "date": "2026-12-17",
+      "buy": 80.64,
+      "sell": 86.89,
+      "method": "direct",
+      "provider": "bankffin.kz",
+      "source": "official-api",
+      "resolution": "intraday",
+      "changed": false
+    },
+    {
+      "timestamp": "2026-12-17T02:24:11.074Z",
+      "observedAt": "2026-12-17T02:24:11.074Z",
       "sourceUpdatedAt": null,
       "date": "2026-12-17",
       "buy": 80.64,
