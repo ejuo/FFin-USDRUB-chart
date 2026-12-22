@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T16:45:33.987Z",
+  "generatedAt": "2026-12-22T21:57:23.466Z",
   "freedom": [
     {
       "date": "2026-07-11",
@@ -13524,61 +13524,22 @@
       "source": "official-api",
       "resolution": "intraday",
       "changed": true
+    },
+    {
+      "timestamp": "2026-12-22T21:57:16.238Z",
+      "observedAt": "2026-12-22T21:57:16.238Z",
+      "sourceUpdatedAt": null,
+      "date": "2026-12-23",
+      "buy": 80.03,
+      "sell": 86.24,
+      "method": "direct",
+      "provider": "bankffin.kz",
+      "source": "official-api",
+      "resolution": "intraday",
+      "changed": false
     }
   ],
   "market": [
-    {
-      "timestamp": "2026-06-15T17:00:00.000Z",
-      "begin": "2026-06-15 20:00:00",
-      "endTimestamp": "2026-06-15T17:59:59.000Z",
-      "open": 72.22,
-      "close": 72.17,
-      "high": 72.23,
-      "low": 72.16,
-      "value": 0,
-      "volume": 1807,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-15T18:00:00.000Z",
-      "begin": "2026-06-15 21:00:00",
-      "endTimestamp": "2026-06-15T18:59:59.000Z",
-      "open": 72.18,
-      "close": 72.2,
-      "high": 72.27,
-      "low": 72.17,
-      "value": 0,
-      "volume": 2252,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-15T19:00:00.000Z",
-      "begin": "2026-06-15 22:00:00",
-      "endTimestamp": "2026-06-15T19:59:59.000Z",
-      "open": 72.19,
-      "close": 72.16,
-      "high": 72.24,
-      "low": 72.15,
-      "value": 0,
-      "volume": 3428,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
-    {
-      "timestamp": "2026-06-15T20:00:00.000Z",
-      "begin": "2026-06-15 23:00:00",
-      "endTimestamp": "2026-06-15T20:59:42.000Z",
-      "open": 72.17,
-      "close": 72.14,
-      "high": 72.17,
-      "low": 72.11,
-      "value": 0,
-      "volume": 2001,
-      "provider": "moex-iss",
-      "resolution": "hour"
-    },
     {
       "timestamp": "2026-06-16T05:00:00.000Z",
       "begin": "2026-06-16 08:00:00",
