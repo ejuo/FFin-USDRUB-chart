@@ -1,7 +1,14 @@
+import { X509Certificate } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+import https from "node:https";
+import tls from "node:tls";
+import zlib from "node:zlib";
 import assert from "node:assert/strict";
 
 const DATA = new URL("../data/rates.json", import.meta.url);
+const MOEX_ROOT_CA_PATH = new URL("./certs/russian-trusted-root-ca.pem", import.meta.url);
+export const MOEX_ROOT_CA_SHA256 = "D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31";
 const BANKFFIN_PAGE = "https://bankffin.kz/ru/exchange-rates";
 const BANKFFIN_API = "https://bankffin.kz/api/exchange-rates/getRates";
 const MOEX = "https://iss.moex.com/iss/engines/futures/markets/forts/boards/RFUD/securities/USDRUBF/candles.json";
@@ -82,6 +89,10 @@ export function validateFreedom({ buy, sell }) {
 }
 
 export function parseOfficialRates(payload, observedAt = new Date()) {
+  if (payload?.success === true && Array.isArray(payload?.data) && payload.data.length === 0) {
+    throw new Error("Freedom API: курсы временно не опубликованы (пустой data)");
+  }
+
   const mobile = payload?.data?.mobile;
   if (payload?.success !== true || !Array.isArray(mobile)) {
     throw new Error("Freedom API: некорректный ответ");
@@ -286,6 +297,159 @@ export function makeComparison(freedom, marketMatch) {
   };
 }
 
+export function formatError(error) {
+  const rawMessage = error?.message || String(error);
+  const topCode = typeof error === "object" && error?.code ? String(error.code) : "";
+  const base = topCode && !rawMessage.includes(topCode)
+    ? `${topCode}: ${rawMessage}`
+    : rawMessage;
+  const details = [];
+  const seen = new Set([error]);
+  let current = typeof error === "object" ? error?.cause : null;
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    const code = typeof current === "object" && current.code ? String(current.code) : "";
+    const causeMessage = typeof current === "object" ? (current.message || "") : String(current);
+    const part = code && causeMessage && !causeMessage.includes(code)
+      ? `${code}: ${causeMessage}`
+      : (code || causeMessage);
+    if (part && part !== base && !details.includes(part)) details.push(part);
+    current = typeof current === "object" ? current.cause : null;
+  }
+  return details.length ? `${base} (${details.join(" -> ")})` : base;
+}
+
+export function loadMoexRootCa() {
+  const pem = readFileSync(MOEX_ROOT_CA_PATH, "utf8");
+  const cert = new X509Certificate(pem);
+  if (cert.fingerprint256 !== MOEX_ROOT_CA_SHA256) {
+    throw new Error(`Неожиданный отпечаток корневого сертификата MOEX: ${cert.fingerprint256}`);
+  }
+  return pem;
+}
+
+export function buildMoexCaBundle(extraEnvPath = process.env.NODE_EXTRA_CA_CERTS) {
+  const certs = [...tls.rootCertificates, loadMoexRootCa()];
+  if (extraEnvPath) {
+    try {
+      const envPem = readFileSync(extraEnvPath, "utf8");
+      if (envPem.trim()) certs.push(envPem);
+    } catch {
+      // Ignore unreadable NODE_EXTRA_CA_CERTS, matching Node.js default behavior.
+    }
+  }
+  return certs;
+}
+
+export function fetchJsonWithAgent(url, { headers = {}, agent, timeoutMs = 25_000, maxRedirects = 3 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+
+  const requestOnce = (targetUrl, remainingRedirects) => new Promise((resolve, reject) => {
+    let parsed;
+    try {
+      parsed = new URL(targetUrl);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    if (parsed.protocol !== "https:") {
+      reject(new Error(`Ожидался HTTPS URL, получено: ${parsed.protocol}`));
+      return;
+    }
+
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) {
+      reject(new Error(`Таймаут запроса (${timeoutMs} мс)`));
+      return;
+    }
+
+    let settled = false;
+    let activeStream = null;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(value);
+    };
+
+    const req = https.request(parsed, {
+      method: "GET",
+      agent,
+      rejectUnauthorized: true,
+      headers: {
+        "user-agent": USER_AGENT,
+        accept: "application/json",
+        ...headers
+      }
+    }, (res) => {
+      const status = res.statusCode ?? 0;
+      const location = res.headers.location;
+      if ([301, 302, 303, 307, 308].includes(status) && location) {
+        res.resume();
+        if (remainingRedirects <= 0) {
+          finish(reject, new Error("Превышено число редиректов"));
+          return;
+        }
+        let nextUrl;
+        try {
+          nextUrl = new URL(location, parsed);
+        } catch (error) {
+          finish(reject, error);
+          return;
+        }
+        if (nextUrl.protocol !== "https:" || nextUrl.hostname !== parsed.hostname) {
+          finish(reject, new Error(`Недопустимый редирект: ${nextUrl.origin}`));
+          return;
+        }
+        clearTimeout(timer);
+        settled = true;
+        requestOnce(nextUrl.toString(), remainingRedirects - 1).then(resolve, reject);
+        return;
+      }
+
+      if (status < 200 || status >= 300) {
+        res.resume();
+        finish(reject, new Error(`${status} ${res.statusMessage || ""}`.trim()));
+        return;
+      }
+
+      const encoding = String(res.headers["content-encoding"] || "").toLowerCase().trim();
+      let stream = res;
+      if (encoding === "gzip") stream = res.pipe(zlib.createGunzip());
+      else if (encoding === "deflate") stream = res.pipe(zlib.createInflate());
+      else if (encoding === "br") stream = res.pipe(zlib.createBrotliDecompress());
+      activeStream = stream;
+
+      const chunks = [];
+      if (stream !== res) {
+        res.on("error", (error) => finish(reject, error));
+      }
+      stream.on("data", (chunk) => chunks.push(chunk));
+      stream.on("error", (error) => finish(reject, error));
+      stream.on("end", () => {
+        try {
+          const text = Buffer.concat(chunks).toString("utf8");
+          finish(resolve, JSON.parse(text));
+        } catch (error) {
+          finish(reject, error);
+        }
+      });
+    });
+
+    const timer = setTimeout(() => {
+      const timeoutError = new Error(`Таймаут запроса (${timeoutMs} мс)`);
+      req.destroy(timeoutError);
+      if (activeStream) activeStream.destroy(timeoutError);
+      finish(reject, timeoutError);
+    }, remainingMs);
+
+    req.on("error", (error) => finish(reject, error));
+    req.end();
+  });
+
+  return requestOnce(url, maxRedirects);
+}
+
 async function fetchWithTimeout(url, options = {}, timeoutMs = 25_000) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -337,34 +501,45 @@ async function collectMarket(reference = new Date()) {
   const collected = [];
   let start = 0;
   let previousPageKey = null;
+  const agent = new https.Agent({
+    ca: buildMoexCaBundle(),
+    rejectUnauthorized: true,
+    keepAlive: true,
+    maxSockets: 2
+  });
 
-  for (let page = 0; page < 50; page += 1) {
-    const params = new URLSearchParams({
-      "iss.meta": "off",
-      "iss.only": "candles,candles.cursor",
-      "candles.columns": "begin,end,open,close,high,low,value,volume",
-      interval: String(MARKET_INTERVAL_MINUTES),
-      from,
-      till,
-      start: String(start)
-    });
-    const payload = await (await fetchWithTimeout(`${MOEX}?${params}`, {
-      headers: { accept: "application/json" }
-    })).json();
-    const rows = payload?.candles?.data;
-    if (!Array.isArray(rows)) throw new Error("MOEX ISS не вернул candles.data");
-    if (!rows.length) break;
-    const pageKey = `${rows[0]?.[0] ?? ""}|${rows.at(-1)?.[0] ?? ""}|${rows.length}`;
-    if (pageKey === previousPageKey) {
-      console.warn("MOEX ISS повторил страницу; прекращаю пагинацию");
-      break;
+  try {
+    for (let page = 0; page < 50; page += 1) {
+      const params = new URLSearchParams({
+        "iss.meta": "off",
+        "iss.only": "candles,candles.cursor",
+        "candles.columns": "begin,end,open,close,high,low,value,volume",
+        interval: String(MARKET_INTERVAL_MINUTES),
+        from,
+        till,
+        start: String(start)
+      });
+      const payload = await fetchJsonWithAgent(`${MOEX}?${params}`, {
+        agent,
+        headers: { accept: "application/json" }
+      });
+      const rows = payload?.candles?.data;
+      if (!Array.isArray(rows)) throw new Error("MOEX ISS не вернул candles.data");
+      if (!rows.length) break;
+      const pageKey = `${rows[0]?.[0] ?? ""}|${rows.at(-1)?.[0] ?? ""}|${rows.length}`;
+      if (pageKey === previousPageKey) {
+        console.warn("MOEX ISS повторил страницу; прекращаю пагинацию");
+        break;
+      }
+      previousPageKey = pageKey;
+
+      collected.push(...parseMoex(payload));
+      const cursor = cursorTotal(payload);
+      start += rows.length;
+      if (cursor?.total != null && start >= cursor.total) break;
     }
-    previousPageKey = pageKey;
-
-    collected.push(...parseMoex(payload));
-    const cursor = cursorTotal(payload);
-    start += rows.length;
-    if (cursor?.total != null && start >= cursor.total) break;
+  } finally {
+    agent.destroy();
   }
 
   const points = mergeByTimestamp([], collected, RETENTION_DAYS, reference);
@@ -391,6 +566,53 @@ function selfTest() {
   assert.equal(official.buy, 75.44);
   assert.equal(official.sell, 80.85);
   assert.equal(official.provider, "bankffin.kz");
+
+  assert.throws(
+    () => parseOfficialRates({ success: true, message: null, data: [], status: 200 }, observed),
+    /Freedom API: курсы временно не опубликованы \(пустой data\)/
+  );
+  assert.throws(
+    () => parseOfficialRates({ success: false, data: [] }, observed),
+    /Freedom API: некорректный ответ/
+  );
+  assert.throws(
+    () => parseOfficialRates({ success: true, data: {} }, observed),
+    /Freedom API: некорректный ответ/
+  );
+  assert.throws(
+    () => parseOfficialRates({
+      success: true,
+      data: { mobile: [{ buyCode: "EUR", sellCode: "KZT", buyRate: "500", sellRate: "510" }] }
+    }, observed),
+    /Freedom API: не найдена мобильная пара USD\/RUB/
+  );
+
+  assert.equal(formatError(new Error("plain error")), "plain error");
+  assert.equal(
+    formatError(new TypeError("fetch failed", {
+      cause: Object.assign(new Error("self-signed certificate in certificate chain"), {
+        code: "SELF_SIGNED_CERT_IN_CHAIN"
+      })
+    })),
+    "fetch failed (SELF_SIGNED_CERT_IN_CHAIN: self-signed certificate in certificate chain)"
+  );
+  assert.equal(
+    formatError(Object.assign(new Error("self-signed certificate in certificate chain"), {
+      code: "SELF_SIGNED_CERT_IN_CHAIN"
+    })),
+    "SELF_SIGNED_CERT_IN_CHAIN: self-signed certificate in certificate chain"
+  );
+  assert.equal(
+    formatError(Object.assign(new Error("connect ETIMEDOUT 1.2.3.4:443"), { code: "ETIMEDOUT" })),
+    "connect ETIMEDOUT 1.2.3.4:443"
+  );
+
+  const moexCaPem = loadMoexRootCa();
+  const moexCaCert = new X509Certificate(moexCaPem);
+  assert.equal(moexCaCert.fingerprint256, MOEX_ROOT_CA_SHA256);
+  assert.match(moexCaCert.subject, /CN=Russian Trusted Root CA/);
+  assert.equal(buildMoexCaBundle("").length, tls.rootCertificates.length + 1);
+  assert.equal(buildMoexCaBundle("/nonexistent/extra-ca.pem").length, tls.rootCertificates.length + 1);
 
   const cross = parseBankffin(
     '<div>В отделении USD 460 470 RUB 5.1 5.6</div><section>В мобильном приложении Валюта Покупка Продажа USD 467 474 RUB 5.52 6.02 EUR 535 542</section>',
@@ -465,14 +687,14 @@ if (process.argv.includes("--self-test")) {
   try {
     currentFreedom = await collectFreedom(reference);
   } catch (error) {
-    failures.push(`Freedom: ${error.message}`);
+    failures.push(`Freedom: ${formatError(error)}`);
   }
 
   try {
     incomingMarket = await collectMarket(reference);
     data.market = mergeByTimestamp(data.market, incomingMarket, RETENTION_DAYS, reference);
   } catch (error) {
-    failures.push(`MOEX: ${error.message}`);
+    failures.push(`MOEX: ${formatError(error)}`);
   }
 
   if (currentFreedom) {
